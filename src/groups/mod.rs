@@ -270,6 +270,10 @@ impl Add<AffineG1> for AffineG1 {
         if other == Self::zero() {
             return self;
         }
+        // P + (-P) is zero. The addition formula divides by the difference of the x-coordinates.
+        if self.x == other.x && self.y == -other.y {
+            return Self::zero();
+        }
         #[cfg(target_os = "zkvm")]
         {
             let mut out = self;
@@ -4674,4 +4678,17 @@ fn test_to_from_affine() {
             );
         }
     }
+}
+
+#[test]
+fn affine_g1_opposite_points_cancel() {
+    let p = AffineG1::one();
+    let q = p + p;
+    for point in [p, q, q + p] {
+        assert!(point + (-point) == AffineG1::zero());
+        assert!((-point) + point == AffineG1::zero());
+        assert!(point - point == AffineG1::zero());
+    }
+    assert!((q + (-p)) == p);
+    assert!((p - p) + q == q);
 }
